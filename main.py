@@ -1,17 +1,15 @@
-import PySide6.QtCore
-
-# Prints PySide6 version
-print(PySide6.__version__)
-
-# Prints the Qt version used to compile PySide6
-print(PySide6.QtCore.__version__)
-
-video_id = 'ioJkA7Mw2-U'
-thumbnail = f'https://img.youtube.com/vi/{video_id}/maxresdefault.jpg'
+import sys
+from PySide6.QtWidgets import QApplication
+from ui.main_window import MainWindow
 
 def main():
-    print("Hello from learning-graph!")
+    app = QApplication([])
 
+    window = MainWindow()
+    window.resize(900, 700)
+    window.show()
+
+    sys.exit(app.exec())
 
 if __name__ == "__main__":
     main()
