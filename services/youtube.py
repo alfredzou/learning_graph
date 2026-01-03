@@ -1,0 +1,26 @@
+import re
+import requests
+from PySide6.QtGui import QPixmap, QPainter
+
+PLACEHOLDER_PIXMAP = QPixmap(100, 100)
+
+def extract_video_id(youtube_url):
+    pattern = r'watch\?v=([A-Za-z0-9_-]*)'
+    match = re.search(pattern, youtube_url)
+    if match:
+        return match.group(1)
+
+    return None
+
+def get_thumbnail(video_id):
+    if video_id == None:
+        return PLACEHOLDER_PIXMAP
+    
+    thumbnail_url = f'https://img.youtube.com/vi/{video_id}/maxresdefault.jpg'
+    with requests.get(thumbnail_url) as res:
+        res.raise_for_status()
+        pixmap = QPixmap()
+        if not pixmap.loadFromData(res.content):
+            return PLACEHOLDER_PIXMAP
+        
+        return pixmap
