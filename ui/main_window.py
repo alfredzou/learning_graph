@@ -51,8 +51,8 @@ class VideoNode(QGraphicsItem):
         pixmap = fetch_thumbnail(data["video_id"], placeholder_pixmap)
         node = cls(pixmap, data["video_id"])
         node.setPos(
-                    data["x"] - node.scaled_width/2, 
-                    data["y"] - node.scaled_height/2,
+                    data["x"], 
+                    data["y"],
         )
         return node
     
@@ -99,6 +99,10 @@ class MainWindow(QMainWindow):
 
         video_id = extract_video_id(url)
 
+        if not video_id:
+            self.url_input.clear()
+            return None
+
         pixmap = fetch_thumbnail(video_id, self.placeholder_pixmap)
         node = VideoNode(pixmap, video_id)
 
@@ -138,4 +142,23 @@ class MainWindow(QMainWindow):
             json.dump(data, f, indent=2)
 
     def load_scene(self):
-        pass
+        file_path, _ = QFileDialog.getOpenFileName(self, "Load Scene", "", "JSON Files (*.json)")
+        if not file_path:
+            return
+
+        with open(file_path, "r") as f:
+            data = json.load(f)
+
+        self.scene.clear()
+
+        self.view.resetTransform()
+        zoom = data['view']['zoom']
+        self.view.scale(zoom, zoom)
+        self.view.centerOn(
+                            data['view']['center']['x'],
+                            data['view']['center']['y'],
+        )
+
+        for node_data in data['nodes']:
+            node = VideoNode.from_dict(node_data, self.placeholder_pixmap)
+            self.scene.addItem(node)

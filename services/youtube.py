@@ -11,9 +11,6 @@ def extract_video_id(youtube_url):
     return None
 
 def fetch_thumbnail(video_id, placeholder_pixmap):
-    if video_id == None:
-        return placeholder_pixmap
-    
     thumbnail_url = f'https://img.youtube.com/vi/{video_id}/maxresdefault.jpg'
     try:
         with requests.get(thumbnail_url) as res:
