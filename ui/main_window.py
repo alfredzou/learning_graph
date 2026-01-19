@@ -8,7 +8,7 @@ from PySide6.QtWidgets import (
     QVBoxLayout,
     QFileDialog,
 )
-from PySide6.QtGui import QPixmap, QColor, QAction
+from PySide6.QtGui import QPixmap, QColor, QAction, QKeySequence, QShortcut, QTransform
 from PySide6.QtCore import QRectF, Qt
 from services.youtube import extract_video_id, fetch_thumbnail
 import json
@@ -60,6 +60,7 @@ class MainWindow(QMainWindow):
     def __init__(self):
         super().__init__()
         self.setWindowTitle("YouTube Graph — Learning Version")
+        self.file_path = None
         self.placeholder_pixmap = QPixmap(120, 90)
         self.placeholder_pixmap.fill(QColor("#797272E7")) 
 
@@ -87,10 +88,19 @@ class MainWindow(QMainWindow):
         load_action = QAction("Open", self)
         load_action.triggered.connect(self.load_scene)
         file_menu.addAction(load_action)
+        QShortcut(QKeySequence("Ctrl+O"), self, activated=self.load_scene)
 
         save_action = QAction("Save", self)
-        save_action.triggered.connect(self.save_scene)
+        save_action.triggered.connect(self.smart_save)
         file_menu.addAction(save_action)
+        QShortcut(QKeySequence("Ctrl+S"), self, activated=self.smart_save)
+
+        save_as_action = QAction("Save As", self)
+        save_as_action.triggered.connect(self.save_as_scene)
+        file_menu.addAction(save_as_action)
+        QShortcut(QKeySequence("Ctrl+Shift+S"), self, activated=self.save_as_scene)
+
+        QShortcut(QKeySequence("Ctrl+W"), self, activated=self.close)
 
     def add_video(self):
         url = self.url_input.text().strip()
@@ -119,8 +129,7 @@ class MainWindow(QMainWindow):
         self.url_input.clear()
 
     def save_scene(self):
-        file_path, _ = QFileDialog.getSaveFileName(self, "Save Scene", "", "JSON Files (*.json)")
-        if not file_path:
+        if not self.file_path:
             return
         
         data = {
@@ -138,27 +147,35 @@ class MainWindow(QMainWindow):
             }
         }
 
-        with open(file_path, "w") as f:
+        with open(self.file_path, "w") as f:
             json.dump(data, f, indent=2)
+
+    def save_as_scene(self):
+        self.file_path, _ = QFileDialog.getSaveFileName(self, "Save Scene", "", "JSON Files (*.json)")
+        self.save_scene()
+
+    def smart_save(self):
+        if self.file_path:
+            self.save_scene()
+        else:
+            self.save_as_scene()
 
     def load_scene(self):
         file_path, _ = QFileDialog.getOpenFileName(self, "Load Scene", "", "JSON Files (*.json)")
         if not file_path:
             return
 
-        with open(file_path, "r") as f:
+        self.file_path = file_path
+        with open(self.file_path, "r") as f:
             data = json.load(f)
 
         self.scene.clear()
 
-        self.view.resetTransform()
-        zoom = data['view']['zoom']
-        self.view.scale(zoom, zoom)
+        for node_data in data['nodes']:
+            node = VideoNode.from_dict(node_data, self.placeholder_pixmap)
+            self.scene.addItem(node)
+
         self.view.centerOn(
                             data['view']['center']['x'],
                             data['view']['center']['y'],
         )
-
-        for node_data in data['nodes']:
-            node = VideoNode.from_dict(node_data, self.placeholder_pixmap)
-            self.scene.addItem(node)
