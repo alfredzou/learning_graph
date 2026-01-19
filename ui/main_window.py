@@ -2,60 +2,16 @@ from PySide6.QtWidgets import (
     QMainWindow,
     QGraphicsView,
     QGraphicsScene,
-    QGraphicsItem,
     QLineEdit,
     QWidget,
     QVBoxLayout,
     QFileDialog,
 )
-from PySide6.QtGui import QPixmap, QColor, QAction, QKeySequence, QShortcut, QTransform
-from PySide6.QtCore import QRectF, Qt
+from PySide6.QtGui import QPixmap, QColor, QAction, QKeySequence, QShortcut
 from services.youtube import extract_video_id, fetch_thumbnail
+from .video_node import VideoNode
 import json
 
-class VideoNode(QGraphicsItem):
-    WIDTH = 120
-    HEIGHT = 90
-    SCALE = 1.5
-    scaled_width = WIDTH * SCALE
-    scaled_height = HEIGHT * SCALE
-
-    def __init__(self, pixmap, video_id):
-        super().__init__()
-
-        self.video_id = video_id
-        self.pixmap = pixmap.scaled(
-            VideoNode.scaled_width,
-            VideoNode.scaled_height,
-            Qt.KeepAspectRatio,
-            Qt.SmoothTransformation,
-        )
-
-        self.setFlags(
-            QGraphicsItem.ItemIsMovable |
-            QGraphicsItem.ItemIsSelectable |
-            QGraphicsItem.ItemSendsGeometryChanges
-        )
-
-    def boundingRect(self):
-        return QRectF(0, 0, VideoNode.scaled_width, VideoNode.scaled_height)
-
-    def paint(self, painter, option, widget=None):
-        painter.drawPixmap(0, 0, self.pixmap)
-
-    def to_dict(self):
-        return {"video_id": self.video_id, "x": self.pos().x(), "y": self.pos().y()}
-
-    @classmethod
-    def from_dict(cls, data, placeholder_pixmap):
-        pixmap = fetch_thumbnail(data["video_id"], placeholder_pixmap)
-        node = cls(pixmap, data["video_id"])
-        node.setPos(
-                    data["x"], 
-                    data["y"],
-        )
-        return node
-    
 class MainWindow(QMainWindow):
     def __init__(self):
         super().__init__()
