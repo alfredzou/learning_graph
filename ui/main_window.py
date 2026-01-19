@@ -1,6 +1,5 @@
 from PySide6.QtWidgets import (
     QMainWindow,
-    QGraphicsView,
     QGraphicsScene,
     QLineEdit,
     QWidget,
@@ -10,6 +9,7 @@ from PySide6.QtWidgets import (
 from PySide6.QtGui import QPixmap, QColor, QAction, QKeySequence, QShortcut
 from services.youtube import extract_video_id, fetch_thumbnail
 from .video_node import VideoNode
+from .graphics_view import ZoomableGraphicsView
 import json
 
 class MainWindow(QMainWindow):
@@ -22,7 +22,7 @@ class MainWindow(QMainWindow):
 
         # UI setup
         self.scene = QGraphicsScene()
-        self.view = QGraphicsView(self.scene)
+        self.view = ZoomableGraphicsView(self.scene)
 
         # YouTube URL input
         self.url_input = QLineEdit()

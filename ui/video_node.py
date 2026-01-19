@@ -1,6 +1,6 @@
 from PySide6.QtWidgets import QGraphicsItem
 from PySide6.QtCore import QRectF, Qt
-from services.youtube import extract_video_id, fetch_thumbnail
+from services.youtube import fetch_thumbnail
 
 class VideoNode(QGraphicsItem):
     WIDTH = 120
