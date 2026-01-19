@@ -6,10 +6,12 @@ from PySide6.QtWidgets import (
     QLineEdit,
     QWidget,
     QVBoxLayout,
+    QFileDialog,
 )
-from PySide6.QtGui import QPixmap
+from PySide6.QtGui import QPixmap, QColor, QAction
 from PySide6.QtCore import QRectF, Qt
 from services.youtube import extract_video_id, fetch_thumbnail
+import json
 
 class VideoNode(QGraphicsItem):
     WIDTH = 120
@@ -18,9 +20,10 @@ class VideoNode(QGraphicsItem):
     scaled_width = WIDTH * SCALE
     scaled_height = HEIGHT * SCALE
 
-    def __init__(self, pixmap):
+    def __init__(self, pixmap, video_id):
         super().__init__()
 
+        self.video_id = video_id
         self.pixmap = pixmap.scaled(
             VideoNode.scaled_width,
             VideoNode.scaled_height,
@@ -40,11 +43,25 @@ class VideoNode(QGraphicsItem):
     def paint(self, painter, option, widget=None):
         painter.drawPixmap(0, 0, self.pixmap)
 
+    def to_dict(self):
+        return {"video_id": self.video_id, "x": self.pos().x(), "y": self.pos().y()}
+
+    @classmethod
+    def from_dict(cls, data, placeholder_pixmap):
+        pixmap = fetch_thumbnail(data["video_id"], placeholder_pixmap)
+        node = cls(pixmap, data["video_id"])
+        node.setPos(
+                    data["x"] - node.scaled_width/2, 
+                    data["y"] - node.scaled_height/2,
+        )
+        return node
+    
 class MainWindow(QMainWindow):
     def __init__(self):
         super().__init__()
         self.setWindowTitle("YouTube Graph — Learning Version")
         self.placeholder_pixmap = QPixmap(120, 90)
+        self.placeholder_pixmap.fill(QColor("#797272E7")) 
 
         # UI setup
         self.scene = QGraphicsScene()
@@ -63,6 +80,18 @@ class MainWindow(QMainWindow):
         container.setLayout(layout)
         self.setCentralWidget(container)
 
+        # Menu bar
+        menu = self.menuBar()
+        file_menu = menu.addMenu("File")
+
+        load_action = QAction("Open", self)
+        load_action.triggered.connect(self.load_scene)
+        file_menu.addAction(load_action)
+
+        save_action = QAction("Save", self)
+        save_action.triggered.connect(self.save_scene)
+        file_menu.addAction(save_action)
+
     def add_video(self):
         url = self.url_input.text().strip()
         if not url:
@@ -71,7 +100,7 @@ class MainWindow(QMainWindow):
         video_id = extract_video_id(url)
 
         pixmap = fetch_thumbnail(video_id, self.placeholder_pixmap)
-        node = VideoNode(pixmap)
+        node = VideoNode(pixmap, video_id)
 
         center = self.view.mapToScene(
             self.view.viewport().rect().center()
@@ -84,3 +113,29 @@ class MainWindow(QMainWindow):
 
         self.scene.addItem(node)
         self.url_input.clear()
+
+    def save_scene(self):
+        file_path, _ = QFileDialog.getSaveFileName(self, "Save Scene", "", "JSON Files (*.json)")
+        if not file_path:
+            return
+        
+        data = {
+            "nodes": [
+                node.to_dict()
+                for node in self.scene.items()
+                if isinstance(node, VideoNode)
+            ],
+            "view": {
+                "center": {
+                    "x": self.view.mapToScene(self.view.viewport().rect().center()).x(),
+                    "y": self.view.mapToScene(self.view.viewport().rect().center()).y()
+                },
+                "zoom": self.view.transform().m11()
+            }
+        }
+
+        with open(file_path, "w") as f:
+            json.dump(data, f, indent=2)
+
+    def load_scene(self):
+        pass
